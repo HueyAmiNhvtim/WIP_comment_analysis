@@ -6,6 +6,7 @@ from src.data.database_manager import DatabaseManager
 from unittest.mock import MagicMock
 
 from src.extractor.youtube_extractor import YoutubeExtractor
+from src.extractor.base_extractor import BaseExtractor
 
 @pytest.fixture
 def mock_youtube_client():
@@ -45,11 +46,21 @@ def db_manager():
     manager.close()
 
 
+@pytest.fixture
+def mock_extractor():
+    """Provides a mock BaseExtractor whose extract_everything() return value we imitate off the real thing.
+    """
+    # Provided specification to constraint the stuff we can create 
+    # (Easier to mock rather than having to refer to the implementation back-and-forth to implement it)
+    return MagicMock(spec=BaseExtractor)
+
+
 @pytest.fixture(scope="function")
 def ingest_db_manager(db_manager: DatabaseManager):
     """Fixture specifically for testing ingestion pipeline.
     Reasoning: 
-        IngestionPipeline object actually commits the result into the database persistently,
+        IngestionPipeline object actually commits the result into the database persistently after getting out of the with due
+        to how DatabaseManager implement session_scope(),
         which can lead to cross-data contamination if using only the below session fixture, which only serves to rollback
         the uncommited changes in non-persistent memory.
         This fixture is created specifically for testing that class, deleting and re-initializing tables
@@ -57,6 +68,7 @@ def ingest_db_manager(db_manager: DatabaseManager):
     """
     # Yield first to separate the phase.
     # Since we know db_manager fixture is activated first due to the scope="ses", the tables are guaranteed to 
+    # be created before reaching the test for ingestion pipeline.
     yield db_manager
     db_manager.delete_tables()
     db_manager.initialize_tables()
