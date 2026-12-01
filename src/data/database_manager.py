@@ -75,8 +75,9 @@ class DatabaseManager:
     def initialize_tables(self):
         """
         Creates database tables if they do not exist using the schema defined in the metadata of Base
-        ONLY USABLE FOR unit testing and such. For production (is it even production if this thing is just used for non-commercial purposes?)
-        use alembic (and probably poetry too )
+        SHOULD BE ONLY USED FOR TESTING. 
+        For production (is it even production if this thing is just used for non-commercial purposes?)
+        Use alembic (and probably poetry for dependency management too)
         """
         #TODO: I think we should use Alembic for this.
         # Sth like an initial migration if there's nothing there.
@@ -88,6 +89,6 @@ class DatabaseManager:
     def delete_tables(self):
         """
         Delete database tables
-        SHOULD ONLY USE FOR unit testing and such.
+        SHOULD BE ONLY USED FOR TESTING.
         """
         Base.metadata.drop_all(bind=self.engine)
