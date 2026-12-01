@@ -33,6 +33,8 @@ def db_manager():
     
     # Fun behaviour: pytest will treat the fixture with yield as a two-phase lifescycle.
     # Everything before yield is treated as a setup, and everything after is treated as a teardown.
+    # With the scope parameter in the decorator, this means Pytest will run everything before yield
+    # as part of test suite initialization, then execute the rest after all tests are done.
     manager = DatabaseManager(env_path=".env.test", echo=False)
     manager.initialize_tables()
     yield manager  # Generator so that when calling this thing again after yielding, 
@@ -41,6 +43,23 @@ def db_manager():
     # Cleans up tables when all tests finish.
     manager.delete_tables()
     manager.close()
+
+
+@pytest.fixture(scope="function")
+def ingest_db_manager(db_manager: DatabaseManager):
+    """Fixture specifically for testing ingestion pipeline.
+    Reasoning: 
+        IngestionPipeline object actually commits the result into the database persistently,
+        which can lead to cross-data contamination if using only the below session fixture, which only serves to rollback
+        the uncommited changes in non-persistent memory.
+        This fixture is created specifically for testing that class, deleting and re-initializing tables
+        for every method that invokes it
+    """
+    # Yield first to separate the phase.
+    # Since we know db_manager fixture is activated first due to the scope="ses", the tables are guaranteed to 
+    yield db_manager
+    db_manager.delete_tables()
+    db_manager.initialize_tables()
 
 
 @pytest.fixture
