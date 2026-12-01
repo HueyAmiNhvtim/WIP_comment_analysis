@@ -8,4 +8,5 @@
 8. Maybe put the thing on the Internet as a website? Tho that's quite far away.
 
 For production stuff:
-    We're probably gonna put Alembic and postgres stuff into a brand new Dockerfile, and stuff that into the docker-compose.yml
+    We're probably gonna put Alembic and postgres stuff into a brand new Dockerfile, 
+    and stuff that into the docker-compose.yml
