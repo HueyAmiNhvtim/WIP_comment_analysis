@@ -10,8 +10,8 @@ from sqlalchemy import select, update, delete
 
 # I don't think we need func here for aggregate functions tbh, feels like that would make the repo do too much.
 # Should be reserved for when we doing actual analytics stuff.
-# Maybe...just maybe we could incorporate them for some of the simpler aggregate usecases, but I still think that would make the 
-# repo do too much.
+# Maybe...just maybe we could incorporate them for some of the simpler aggregate usecases,
+# but I still think that would make the repo do too much.
 
 class UserRepository(BaseRepository[Users]):
     def __init__(self, session: Session):
