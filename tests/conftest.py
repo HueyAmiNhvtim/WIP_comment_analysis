@@ -59,12 +59,12 @@ def mock_extractor():
 def ingest_db_manager(db_manager: DatabaseManager):
     """Fixture specifically for testing ingestion pipeline.
     Reasoning: 
-        IngestionPipeline object actually commits the result into the database persistently after getting out of the with due
-        to how DatabaseManager implement session_scope(),
-        which can lead to cross-data contamination if using only the below session fixture, which only serves to rollback
-        the uncommited changes in non-persistent memory.
+        IngestionPipeline object actually commits the result into the database persistently after getting out of the with block 
+        due to how DatabaseManager implement session_scope().
+        If using only the below session fixture - that only serves to rollback
+        the uncommited changes in non-persistent memory - this can lead to cross-data contamination.
         This fixture is created specifically for testing that class, deleting and re-initializing tables
-        for every method that invokes it
+        for every method that invokes it.
     """
     # Yield first to separate the phase.
     # Since we know db_manager fixture is activated first due to the scope="ses", the tables are guaranteed to 
