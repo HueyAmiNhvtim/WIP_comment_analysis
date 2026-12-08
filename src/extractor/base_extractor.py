@@ -12,7 +12,8 @@ from typing import List, Set
 #       title: 
 #       published_at:    datetime object
 #       view_count:
-#       comment_count:
+#       comment_count:                  # Number of comments, not livechats
+#       livechat_count:                 
 #       is_livestream:
 #       platform_owner_ids: []
 #   },
@@ -75,14 +76,22 @@ class BaseExtractor(ABC):
         return user_ids
     
     # There is still the users thing, tho I think it is the responsibility of the extractors to output that
-    def extract_everything(self, video_id: str) -> dict:
+    # Ahh....we have to account for the fact that if we're going to rescrape a video to get an update...
+    # It's not gonna rescrape the entire livechat if that video was a livestream (would be a massive waste of time if we have to do that)
+    def extract_everything(self, video_id: str, extracted_already: bool=False) -> dict:
         info = dict()
         info["video"] = self.extract_video_info(video_id=video_id)
-        if info["video"].get("is_livestream", False):
+        if not info["video"]:
+            return {"video": {}, "comments": [], "livechats": [], "users": set()}
+        # Only extract livechat if the video was a livestream and has not been extracted before
+        if info["video"].get("is_livestream", False) and not extracted_already:
             livechats = self.extract_livechat(video_id=video_id)
             info["livechats"] = livechats
+            info["video"]["livechat_count"] = len(livechats)
         else:
             info["livechats"] = []
+            info["video"]["livechat_count"] = 0
+        # Can still extract comment in case there are new comments in the comment section
         comments = self.extract_comments(video_id=video_id)
         info["comments"] = comments
         

@@ -77,6 +77,7 @@ class VideoRepository(BaseRepository[Videos]):
                 published_at=video_data.get("published_at"),
                 view_count=video_data.get("view_count"),
                 comment_count=video_data.get("comment_count"),
+                livechat_count=video_data.get("livechat_count", 0),
                 is_livestream=video_data.get("is_livestream", False)
             )
             

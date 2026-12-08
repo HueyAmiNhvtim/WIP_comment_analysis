@@ -36,8 +36,9 @@ class IngestionPipeline:
     def __init__(self, db_manager: DatabaseManager, extractor: BaseExtractor) -> None:
         self.db_manager = db_manager
         self.extractor = extractor
+        self.available_platforms = set(["ytb"])
     
-    def ingest(self, video_id: str) -> Dict[str, int]:
+    def ingest(self, video_id: str, platform: str="ytb") -> Dict[str, int]:
         """Extract necessary data (for the purpose of this project) from video_id
 
         Args:
@@ -47,19 +48,29 @@ class IngestionPipeline:
             Dict[str, int]: How much data have been extracted
         """
         result = {"updated_users_total": 0, "new_comments": 0, "new_livechats": 0}
-        # Extract the video
-        extracted_data = self.extractor.extract_everything(video_id=video_id)
-        video_data = extracted_data.get("video", {})
-        
-        if not video_data:
+        if platform not in self.available_platforms:
+            # TODO: In the future, custom error
             return result
         
-        # Load the video into the database (Single atomic Unit-of-work transaction)
+        db_video_id = f"{platform}_{video_id}"
+        # Quick read-only check (releases DB connection immediately afterwards)
+        with self.db_manager.session_scope() as session:
+            extracted_already = bool(VideoRepository(session).get_by(platform_video_id=db_video_id))
+            
+        extracted_data = self.extractor.extract_everything(video_id=video_id, extracted_already=extracted_already)
+
+        # Load the video data into the database (Single atomic Unit-of-work transaction)
         with self.db_manager.session_scope() as session:
             user_repo = UserRepository(session)
             video_repo = VideoRepository(session)
             comment_repo = CommentRepository(session)
             livechat_repo = LivechatRepository(session)
+                
+            video_data = extracted_data.get("video", {})
+            
+            if not video_data:
+                return result
+            
             # Ensure all users exist and get {platform_user_id: internal_uuid}
             user_map = user_repo.ensure_users_exist(platform_user_ids=extracted_data["users"])
             # Insert or update video (and automatically link video.users in videos_users junction table)
