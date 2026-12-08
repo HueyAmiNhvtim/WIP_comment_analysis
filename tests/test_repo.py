@@ -64,7 +64,7 @@ class TestUsersRepo:
         repo = UserRepository(session)
         
         incoming_ids = ["twct_MAR_dunn", "twct_MAR_park", "twct_MAR_jae"]
-        user_map = repo.ensure_users_exist(incoming_ids)
+        user_map = repo.ensure_users_exist(set(incoming_ids))
         
         assert len(user_map) == 3
         for uid in incoming_ids:
@@ -73,7 +73,7 @@ class TestUsersRepo:
             
         # Re-running with existing + 1 new should not duplicate existing records in the database
         second_run_ids = ["twct_MAR_park", "twct_141_gaz"]
-        second_map = repo.ensure_users_exist(second_run_ids)
+        second_map = repo.ensure_users_exist(set(second_run_ids))
         
         assert second_map["twct_MAR_park"] == user_map["twct_MAR_park"]  # Kept original UUID
         assert "twct_141_gaz" in second_map                              # Ensure the new one is included
@@ -93,6 +93,7 @@ class TestVideoRepo:
             title="Totally not fake, this person refuses the batchall!",
             view_count=80000,
             comment_count=100,
+            livechat_count=200,
             is_livestream=False,
             published_at=time,
         )
@@ -108,6 +109,7 @@ class TestVideoRepo:
         assert fetched[0].comment_count == 100
         assert fetched[0].is_livestream is False
         assert fetched[0].published_at == time
+        assert fetched[0].livechat_count == 200
         
         # NOTE: This is just testing the database, for the extractor pipeline into the database, we will test whether the owner
         #       of the video also appears in the corresponding Users table.
@@ -174,6 +176,7 @@ class TestVideoRepo:
             "title": "Sanguinius is back?!? NOT FAKE, TOTALLY REAL",
             "view_count": 4200000,
             "comment_count": 112322,
+            "livechat_count": 780,
             "is_livestream": True,
             "platform_owner_ids": ["ytb_lemartes_42"]
         }
@@ -182,6 +185,7 @@ class TestVideoRepo:
         assert video_1.id is not None
         assert video_1.title == "Sanguinius is back?!? NOT FAKE, TOTALLY REAL"
         assert video_1.view_count == 4200000
+        assert video_1.livechat_count == 780
         assert video_1.comment_count == 112322
         assert video_1.is_livestream is True
         # Verify that the user also appears in the users table
@@ -206,6 +210,8 @@ class TestVideoRepo:
         # Verify that the user is unchanged
         assert len(video_2.users) == 1
         assert video_2.users[0].platform_user_id == "ytb_lemartes_42"
+        # Verify that video's livechat count remains the same.
+        assert video_1.livechat_count == 780
 
 
 class TestCommentRepo:
@@ -312,7 +318,7 @@ class TestCommentRepo:
         # Setup parent video & user map
         video = video_repo.insert(Videos(platform_video_id="ytb_vid_2321", title="MadCat too op pls nerf."))
         session.flush()
-        user_map = user_repo.ensure_users_exist(["ytb_u_alpha", "ytb_u_beta"])
+        user_map = user_repo.ensure_users_exist(set(["ytb_u_alpha", "ytb_u_beta"]))
         raw_comments_first_run = [
             {
                 "platform_comment_id": "comm_1",
@@ -468,7 +474,7 @@ class TestLiveChatRepo:
         livechat_repo = LivechatRepository(session)
         video = video_repo.insert(Videos(platform_video_id="ytb_stream_batch", title="Grand Finals", is_livestream=True))
         session.flush()
-        user_map = user_repo.ensure_users_exist(["ytb_fan_1", "ytb_fan_2"])
+        user_map = user_repo.ensure_users_exist(set(["ytb_fan_1", "ytb_fan_2"]))
         raw_chat_first = [
             {
                 "platform_comment_id": "chat_001",

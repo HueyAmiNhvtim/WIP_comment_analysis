@@ -45,7 +45,8 @@ class Videos(Base, UUIDMixin):
     title: Mapped[str] = mapped_column(String(140), nullable=False)  # Youtube video title limit is 100 characters. Twitch's is 140. That's good. Free constraint! 
     published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True) # So you don't have to include the type name inside mapped_column
     view_count: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)  
-    comment_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    comment_count: Mapped[Optional[int]] = mapped_column(Integer, default=0, nullable=False)
+    livechat_count: Mapped[Optional[int]] = mapped_column(Integer, default=0, nullable=False)
     
     is_livestream: Mapped[bool] = mapped_column(Boolean, default=False)
     
